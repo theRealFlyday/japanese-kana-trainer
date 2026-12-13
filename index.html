@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>仮名道場 · 日语假名学习与手写抽测</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header & Navigation -->
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-seal" aria-hidden="true">あ</div>
+        <div class="brand-text">
+          <h1>仮名道場</h1>
+          <p class="brand-sub">日语五十音 · 发音 · 手写 · 随机抽测</p>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" role="tablist" aria-label="学习模式切换">
+        <button class="mode-tab active" data-mode="chart" role="tab" aria-selected="true">
+          <span class="tab-jp">一覧</span> 五十音图
+        </button>
+        <button class="mode-tab" data-mode="practice" role="tab" aria-selected="false">
+          <span class="tab-jp">手書</span> 手写练习
+        </button>
+        <button class="mode-tab" data-mode="quiz" role="tab" aria-selected="false">
+          <span class="tab-jp">抽測</span> 随机抽测
+        </button>
+      </nav>
+
+      <div class="header-controls">
+        <button id="toggle-romaji-btn" class="pill-btn" title="切换显示或隐藏读音 (快捷键 R)">
+          <span id="romaji-icon">👁</span>
+          <span id="romaji-label">隐藏读音</span>
+        </button>
+        <button id="toggle-speed-btn" class="pill-btn subtle" title="切换语音朗读速度">
+          🔊 <span id="speed-label">1.0x</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- ==================== MODE 1: KANA CHART ==================== -->
+      <section id="mode-chart" class="mode-panel active">
+        <div class="toolbar-card">
+          <div class="toolbar-group">
+            <span class="toolbar-label">假名分类</span>
+            <div class="segmented" id="chart-category-seg">
+              <button class="seg-btn active" data-cat="seion">清音 (46)</button>
+              <button class="seg-btn" data-cat="dakuon">浊音·半浊音 (25)</button>
+              <button class="seg-btn" data-cat="yoon">拗音 (33)</button>
+            </div>
+          </div>
+
+          <div class="toolbar-group">
+            <span class="toolbar-label">字形显示</span>
+            <div class="segmented" id="chart-script-seg">
+              <button class="seg-btn active" data-script="hiragana">平假名</button>
+              <button class="seg-btn" data-script="katakana">片假名</button>
+              <button class="seg-btn" data-script="both">平/片对照</button>
+            </div>
+          </div>
+
+          <div class="toolbar-tip">
+            点击假名卡片即可发音，点击右下角 <strong>✎</strong> 进入手写练习；点击行首 <strong>▶</strong> 可连读整行。
+          </div>
+        </div>
+
+        <div id="speech-warning" class="notice-banner hidden">
+          当前浏览器未检测到可用的日语语音合成引擎（SpeechSynthesis），已启用视觉提示与柔和按键音代替；建议使用 Chrome / Safari / Edge 获得原生日语发音。
+        </div>
+
+        <div class="chart-wrapper">
+          <div id="chart-col-headers" class="chart-col-headers"></div>
+          <div id="kana-grid-container" class="kana-grid-container"></div>
+        </div>
+      </section>
+
+      <!-- ==================== MODE 2: HANDWRITING PRACTICE ==================== -->
+      <section id="mode-practice" class="mode-panel">
+        <div class="practice-layout">
+          <!-- Left: Reference & Canvas -->
+          <div class="practice-stage">
+            <div class="practice-card-header">
+              <div class="practice-char-info">
+                <button id="practice-speak-btn" class="char-badge-btn" title="点击发音 (Space)">
+                  <span id="practice-big-char" class="big-kana">あ</span>
+                  <span class="speak-chip">🔊 发音</span>
+                </button>
+                <div class="char-meta">
+                  <div class="char-meta-top">
+                    <span id="practice-romaji" class="romaji-pill">a</span>
+                    <span id="practice-pair" class="pair-pill">片假名：ア</span>
+                    <span id="practice-row-tag" class="row-pill">あ行 · 清音</span>
+                  </div>
+                  <p id="practice-note" class="char-note">点击大字或按空格键聆听标准发音，在右侧米字格内临摹或默写。</p>
+                </div>
+              </div>
+
+              <div class="practice-quick-toggles">
+                <button id="practice-script-btn" class="pill-btn subtle">切换片假名</button>
+                <button id="practice-trace-btn" class="pill-btn active">描红底字：开</button>
+              </div>
+            </div>
+
+            <div class="canvas-workspace">
+              <div class="canvas-frame">
+                <canvas id="practice-canvas" width="420" height="420" aria-label="假名手写练习画布"></canvas>
+                <div id="practice-trace-overlay" class="trace-overlay" aria-hidden="true">あ</div>
+              </div>
+
+              <div class="canvas-controls">
+                <div class="control-row">
+                  <button id="canvas-undo-btn" class="action-btn" title="撤销最后一笔 (Z)">↩ 撤销</button>
+                  <button id="canvas-clear-btn" class="action-btn" title="清空画布 (C)">🗑 清空</button>
+                </div>
+
+                <div class="control-row">
+                  <span class="mini-label">笔触</span>
+                  <div class="segmented compact" id="brush-size-seg">
+                    <button class="seg-btn" data-size="6">细</button>
+                    <button class="seg-btn active" data-size="11">中</button>
+                    <button class="seg-btn" data-size="16">粗</button>
+                  </div>
+                </div>
+
+                <div class="control-row">
+                  <span class="mini-label">墨色</span>
+                  <div class="color-dots" id="ink-color-dots">
+                    <button class="color-dot active" data-color="#1f2328" style="background:#1f2328" title="墨黑"></button>
+                    <button class="color-dot" data-color="#c94a38" style="background:#c94a38" title="朱红"></button>
+                    <button class="color-dot" data-color="#264653" style="background:#264653" title="靛蓝"></button>
+                  </div>
+                </div>
+
+                <div class="practice-nav-row">
+                  <button id="practice-prev-btn" class="nav-btn">← 上一个</button>
+                  <button id="practice-done-btn" class="primary-btn">✓ 练好啦 (<span id="practice-count">0</span>)</button>
+                  <button id="practice-next-btn" class="nav-btn">下一个 →</button>
+                </div>
+
+                <div class="shortcut-hint">
+                  快捷键：<code>Space</code> 发音 · <code>C</code> 清空 · <code>Z</code> 撤销 · <code>←/→</code> 切换假名
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Character Selector -->
+          <aside class="practice-sidebar">
+            <div class="sidebar-head">
+              <h3>假名速选</h3>
+              <div class="segmented compact" id="practice-cat-seg">
+                <button class="seg-btn active" data-cat="seion">清音</button>
+                <button class="seg-btn" data-cat="dakuon">浊音</button>
+                <button class="seg-btn" data-cat="yoon">拗音</button>
+              </div>
+            </div>
+            <div id="practice-picker-grid" class="picker-grid"></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ==================== MODE 3: RANDOM BATCH QUIZ ==================== -->
+      <section id="mode-quiz" class="mode-panel">
+        <!-- Setup View -->
+        <div id="quiz-setup-view" class="quiz-setup-card">
+          <div class="setup-header">
+            <h2>随机批量抽取测试</h2>
+            <p>自定义范围与抽取数量，支持听力辨音、假名读音互选与手写默写抽测。</p>
+          </div>
+
+          <div class="setup-grid">
+            <div class="setup-block">
+              <label class="setup-label">1. 测试范围（可多选）</label>
+              <div class="checkbox-group" id="quiz-cat-checks">
+                <label class="check-card">
+                  <input type="checkbox" value="seion" checked />
+                  <span>清音 <em>(46)</em></span>
+                </label>
+                <label class="check-card">
+                  <input type="checkbox" value="dakuon" />
+                  <span>浊音·半浊音 <em>(25)</em></span>
+                </label>
+                <label class="check-card">
+                  <input type="checkbox" value="yoon" />
+                  <span>拗音 <em>(33)</em></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="setup-block">
+              <label class="setup-label">2. 假名类型</label>
+              <div class="segmented" id="quiz-script-seg">
+                <button class="seg-btn active" data-script="hiragana">平假名</button>
+                <button class="seg-btn" data-script="katakana">片假名</button>
+                <button class="seg-btn" data-script="mixed">平片混合</button>
+              </div>
+            </div>
+
+            <div class="setup-block">
+              <label class="setup-label">3. 随机抽取数量</label>
+              <div class="segmented wrap" id="quiz-count-seg">
+                <button class="seg-btn" data-count="5">5 题</button>
+                <button class="seg-btn active" data-count="10">10 题</button>
+                <button class="seg-btn" data-count="15">15 题</button>
+                <button class="seg-btn" data-count="20">20 题</button>
+                <button class="seg-btn" data-count="30">30 题</button>
+                <button class="seg-btn" data-count="all">全部打乱</button>
+              </div>
+              <p class="pool-info" id="quiz-pool-info">当前题库共 46 个假名，将随机抽取 10 题</p>
+            </div>
+
+            <div class="setup-block">
+              <label class="setup-label">4. 测试方式</label>
+              <div class="quiz-type-grid" id="quiz-type-grid">
+                <button class="type-card active" data-qtype="kana-to-romaji">
+                  <strong>看假名选读音</strong>
+                  <span>显示假名，选择对应罗马音</span>
+                </button>
+                <button class="type-card" data-qtype="romaji-to-kana">
+                  <strong>看读音选假名</strong>
+                  <span>显示读音，选择对应假名</span>
+                </button>
+                <button class="type-card" data-qtype="audio-to-kana">
+                  <strong>听音辨假名</strong>
+                  <span>隐藏读音，仅听发音选假名</span>
+                </button>
+                <button class="type-card" data-qtype="dictation-write">
+                  <strong>批量手写默写</strong>
+                  <span>看读音/听音手写，揭晓标准字形</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="setup-footer">
+            <label class="inline-toggle">
+              <input type="checkbox" id="quiz-autoplay-check" checked />
+              <span>每题自动朗读发音</span>
+            </label>
+            <button id="start-quiz-btn" class="primary-btn large">🎲 开始随机抽测</button>
+          </div>
+        </div>
+
+        <!-- Active Quiz View -->
+        <div id="quiz-active-view" class="quiz-active-card hidden">
+          <div class="quiz-topbar">
+            <div class="quiz-progress-wrap">
+              <div class="quiz-progress-text">
+                <span id="quiz-step-text">第 1 / 10 题</span>
+                <span id="quiz-score-text">正确 0</span>
+              </div>
+              <div class="progress-track">
+                <div id="quiz-progress-fill" class="progress-fill" style="width: 10%"></div>
+              </div>
+            </div>
+            <button id="quiz-quit-btn" class="pill-btn subtle">退出测试</button>
+          </div>
+
+          <!-- Multiple Choice Question Area -->
+          <div id="quiz-choice-stage" class="quiz-stage">
+            <div class="quiz-prompt-box">
+              <span id="quiz-prompt-tag" class="prompt-tag">请选择对应的罗马音</span>
+              <button id="quiz-prompt-btn" class="quiz-prompt-main" title="点击播放读音">
+                <span id="quiz-prompt-text">あ</span>
+              </button>
+              <button id="quiz-replay-btn" class="pill-btn subtle">🔊 再听一遍</button>
+            </div>
+
+            <div id="quiz-options-grid" class="quiz-options-grid"></div>
+
+            <div id="quiz-feedback-bar" class="quiz-feedback-bar hidden">
+              <span id="quiz-feedback-msg"></span>
+              <button id="quiz-next-btn" class="primary-btn">下一题 →</button>
+            </div>
+          </div>
+
+          <!-- Dictation Handwriting Area -->
+          <div id="quiz-write-stage" class="quiz-stage hidden">
+            <div class="dictation-header">
+              <div class="dictation-prompt">
+                <span class="prompt-tag">请写出对应的 <strong id="dictation-script-label">平假名</strong></span>
+                <div class="dictation-romaji-row">
+                  <span id="dictation-romaji" class="dictation-romaji">ka</span>
+                  <button id="dictation-speak-btn" class="pill-btn">🔊 播放发音</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="dictation-canvas-area">
+              <div class="canvas-frame small">
+                <canvas id="quiz-canvas" width="360" height="360" aria-label="默写手写画布"></canvas>
+                <div id="quiz-answer-overlay" class="trace-overlay answer-reveal hidden">か</div>
+              </div>
+
+              <div class="dictation-actions">
+                <div class="control-row">
+                  <button id="quiz-canvas-undo" class="action-btn">↩ 撤销</button>
+                  <button id="quiz-canvas-clear" class="action-btn">🗑 清空</button>
+                </div>
+
+                <div id="dictation-reveal-wrap">
+                  <button id="dictation-reveal-btn" class="primary-btn large">👁 揭晓标准字形</button>
+                </div>
+
+                <div id="dictation-judge-wrap" class="judge-btns hidden">
+                  <div class="reveal-answer-card">
+                    <span>标准答案：</span>
+                    <strong id="dictation-answer-text">か</strong>
+                    <em id="dictation-answer-pair">(片假名 カ)</em>
+                  </div>
+                  <div class="judge-btn-row">
+                    <button id="dictation-wrong-btn" class="danger-btn">✗ 写错了 / 需加强</button>
+                    <button id="dictation-correct-btn" class="success-btn">✓ 我写对了</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Summary View -->
+        <div id="quiz-summary-view" class="quiz-summary-card hidden">
+          <div class="summary-hero">
+            <div class="summary-score-ring">
+              <span id="summary-accuracy">90%</span>
+              <small>正确率</small>
+            </div>
+            <div class="summary-stats">
+              <h2>抽测完成！</h2>
+              <p id="summary-detail">共抽取 10 题，答对 9 题，用时 42 秒。</p>
+              <div class="summary-actions">
+                <button id="retry-mistakes-btn" class="danger-btn hidden">🔁 只重测错题 (<span id="mistake-count">0</span>)</button>
+                <button id="retry-new-batch-btn" class="primary-btn">🎲 再随机抽一批</button>
+                <button id="back-to-setup-btn" class="pill-btn">修改抽测设置</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="summary-batch-section">
+            <h3>本批随机抽取清单（点击可听发音，✎ 可去手写练习）</h3>
+            <div id="summary-batch-grid" class="summary-batch-grid"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="kana-data.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
