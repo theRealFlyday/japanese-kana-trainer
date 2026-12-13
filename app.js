@@ -277,6 +277,10 @@
     canvasEl.addEventListener('pointercancel', finishStroke);
 
     window.addEventListener('resize', resizeForDpi);
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => resizeForDpi());
+      ro.observe(canvasEl);
+    }
     resizeForDpi();
 
     return {
@@ -297,6 +301,7 @@
       setColor(color) {
         inkColor = color;
       },
+      getSize: getLogicalSize,
       resize: resizeForDpi,
       hasStrokes() {
         return strokes.length > 0;
@@ -554,7 +559,8 @@
 
     practiceScriptBtn.textContent = isKata ? '切换平假名' : '切换片假名';
     practiceTraceOverlay.textContent = activeGlyph;
-    practiceTraceOverlay.style.fontSize = activeGlyph.length > 1 ? '175px' : '245px';
+    const practiceSize = practiceCanvas.getSize();
+    practiceTraceOverlay.style.fontSize = `${Math.round(practiceSize * (activeGlyph.length > 1 ? 0.45 : 0.64))}px`;
     practiceTraceOverlay.classList.toggle('hidden', !state.showTrace);
 
     practiceTraceBtn.textContent = `描红底字：${state.showTrace ? '开' : '关'}`;
@@ -943,7 +949,8 @@
     dictationScriptLabel.textContent = q.scriptLabel;
     dictationRomaji.textContent = state.hideRomaji ? '（听音默写）' : q.item.r;
     quizAnswerOverlay.textContent = q.targetGlyph;
-    quizAnswerOverlay.style.fontSize = q.targetGlyph.length > 1 ? '145px' : '210px';
+    const quizSize = quizCanvas.getSize();
+    quizAnswerOverlay.style.fontSize = `${Math.round(quizSize * (q.targetGlyph.length > 1 ? 0.44 : 0.62))}px`;
     quizAnswerOverlay.classList.add('hidden');
 
     dictationAnswerText.textContent = q.targetGlyph;
